@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainable AML Alert Review</title>
+<style>
+:root{
+  --ink:#14213d; --ink2:#3d4a63; --muted:#6b7689; --line:#e3e7ee; --bg:#f5f7fa; --card:#fff;
+  --navy:#0f2a4a; --accent:#1d6fd8; --red:#c8372d; --redbg:#fbeceb; --blue:#2a6fb8; --bluebg:#e9f1fb;
+  --amber:#b7791f; --amberbg:#fdf4e3; --green:#2f855a; --greenbg:#e8f5ee;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+header{background:var(--navy);color:#fff}
+.top{max-width:1280px;margin:0 auto;padding:14px 24px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+.logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#0ea5e9);display:grid;place-items:center;font-weight:700}
+.brand h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+.brand small{display:block;color:#a9b8cf;font-size:12px}
+.ver{font-size:11px;background:#1f4573;border:1px solid #33619a;color:#cfe0f7;padding:2px 8px;border-radius:999px;margin-left:6px;cursor:pointer}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:#b9c7dc;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:500;font-size:13.5px}
+nav a:hover{color:#fff}
+nav a.on{background:var(--bg);color:var(--ink)}
+.banner{background:#fff8e6;border-bottom:1px solid #f1e0b5;color:#7a5a12;font-size:12.5px;text-align:center;padding:6px 12px}
+main{max-width:1280px;margin:0 auto;padding:22px 24px 60px}
+h2{font-size:20px;margin:0 0 4px}
+h3{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:1fr 1fr} .g32{grid-template-columns:3fr 2fr}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}.g2,.g32{grid-template-columns:1fr}}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.kpi .l{color:var(--muted);font-size:12.5px}
+.kpi .n{font-size:12px;color:var(--ink2);margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:#f0f3f8;text-align:left;font-weight:600;color:var(--ink2);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:#f4f8fe}
+th.sort{cursor:pointer;user-select:none} th.sort:hover{color:var(--accent)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:10px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.p-red{background:var(--redbg);color:var(--red)} .p-blue{background:var(--bluebg);color:var(--blue)}
+.p-amber{background:var(--amberbg);color:var(--amber)} .p-green{background:var(--greenbg);color:var(--green)}
+.p-grey{background:#eef1f5;color:var(--ink2)}
+.risk{display:inline-flex;align-items:center;gap:6px}
+.risk i{display:inline-block;height:6px;border-radius:3px;background:var(--red)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid #cdd4df;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{width:100%;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:2px solid #bcd5f6;border-color:var(--accent)}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid #cdd4df;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.pri:hover{background:#155bb5;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.hdr{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.score{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;text-align:center;flex:none}
+.score b{font-size:24px;display:block;line-height:1}
+.score span{font-size:10.5px;color:var(--muted)}
+.pay{font-family:var(--mono);font-size:13.5px;background:#f3f6fa;border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:inline-block;margin:6px 0}
+.checks td:first-child{font-weight:600;color:var(--ink2);width:38%}
+.reasons{margin:0;padding-left:20px} .reasons li{margin-bottom:6px}
+.na{background:#f7f8fb;border:1px dashed #c9d1dd;border-radius:10px;padding:12px 14px;color:var(--ink2);font-size:13px}
+.na ul{margin:6px 0 0;padding-left:18px;columns:2}
+details{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fff}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+details .tbl{border:0;border-top:1px solid var(--line);border-radius:0}
+.muted{color:var(--muted)}
+.msg{padding:8px 12px;border-radius:8px;margin-top:10px;font-size:13px}
+.ok{background:var(--greenbg);color:var(--green)} .err{background:var(--redbg);color:var(--red)}
+.radio{display:flex;gap:8px;flex-wrap:wrap}
+.radio label{display:flex;align-items:center;gap:6px;border:1px solid #cdd4df;border-radius:8px;padding:7px 12px;color:var(--ink);font-size:13.5px;cursor:pointer;margin:0}
+.radio input{margin:0}
+.radio label:has(input:checked){border-color:var(--accent);background:var(--bluebg)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.log h4{margin:18px 0 6px;font-size:15px}
+.log ul{margin:0 0 6px;padding-left:20px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bar{height:10px;background:#eef1f5;border-radius:5px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%}
+img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);margin:0}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
+footer{max-width:1280px;margin:0 auto;padding:0 24px 30px;color:var(--muted);font-size:12px}
+.tag{font-size:11px;color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">AML</div>
+      <div><h1>Explainable AML Alert Review <span class="ver" id="ver" title="What's new"></span></h1>
+      <small>Explainable AI decision support for UK compliance analysts</small></div>
+    </div>
+    <nav id="nav">
+      <a href="#overview">Overview</a>
+      <a href="#queue">Alert queue</a>
+      <a href="#alert/1" data-k="alert">Investigate</a>
+      <a href="#cases">Cases</a>
+      <a href="#audit">Audit log</a>
+      <a href="#model">Model card</a>
+      <a href="#new">What's new</a>
+    </nav>
+  </div>
+</header>
+<div class="banner">Research prototype on fully synthetic data (IBM AML HI-Small). It ranks and explains alerts; every escalation and SAR decision stays with a person.</div>
+<main id="app"></main>
+<footer>BSc (Hons) Computer Science final-year project, University of West London · Dhiraj Prasad Das · Runs entirely in your browser: no data is sent to any server.</footer>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = window.AML, M = D.meta;
+const VERSION = "1.2";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const fmt = (n, d=2) => Number(n).toLocaleString("en-GB", {minimumFractionDigits:d, maximumFractionDigits:d});
+const pct = (n, d=1) => (100*n).toFixed(d) + "%";
+
+// ---------- data ----------
+const AL = D.alerts.rows.map(r => Object.fromEntries(D.alerts.cols.map((c, i) => [c, r[i]])));
+const CA = D.cases.rows.map(r => Object.fromEntries(D.cases.cols.map((c, i) => [c, r[i]])));
+const BEH = [...new Set(AL.map(a => a["Main behaviour flagged"]))].sort();
+const N = AL.length;
+
+// ---------- settings + audit log (stored in this browser only) ----------
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+let LOG = store.get("aml_audit_log", []);
+let SHOW_TRUTH = store.get("aml_show_truth", false);
+const decided = () => { const m = {}; LOG.forEach(e => m[e.alert] = e.decision); return m; };
+const behPill = b => {
+  const c = /low-activity/.test(b) ? "p-amber" : /fan-in|Fan-in/.test(b) ? "p-blue" : /Rapid|rapid/.test(b) ? "p-red" : /Round|Mule/i.test(b) ? "p-red" : "p-grey";
+  return `<span class="pill ${c}">${esc(b)}</span>`;
+};
+const decPill = d => !d ? "" : `<span class="pill ${/Escalate/.test(d) ? "p-red" : /Close/.test(d) ? "p-green" : "p-amber"}">${esc(d)}</span>`;
+const truthPill = t => `<span class="pill ${t === "Laundering" ? "p-red" : "p-green"}">${esc(t)}</span>`;
+const riskBar = r => `<span class="risk"><i style="width:${Math.max(4, r*0.5)}px"></i>${fmt(r,1)}</span>`;
+
+// ---------- router ----------
+const VIEWS = {overview, queue, alert: investigate, cases, audit, model, new: news};
+function route(){
+  const h = (location.hash || "#overview").slice(1), [k, arg] = h.split("/");
+  const v = VIEWS[k] ? k : "overview";
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", (a.dataset.k || a.getAttribute("href").slice(1)) === v));
+  $("#app").innerHTML = ""; VIEWS[v](arg); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+$("#ver").textContent = "v" + VERSION; $("#ver").onclick = () => location.hash = "new";
+
+// ---------- 1. overview ----------
+function overview(){
+  const cnt = {}; AL.forEach(a => cnt[a["Main behaviour flagged"]] = (cnt[a["Main behaviour flagged"]] || 0) + 1);
+  const reviewed = Object.keys(decided()).length;
+  $("#app").innerHTML = `
+  <h2>Overview</h2><p class="sub">Test period: days 9 to 18 of the data, never seen during training (${M.test_transactions.toLocaleString()} payments).</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="l">Alerts raised (top 0.1%)</div><div class="v">${M.alerts.toLocaleString()}</div><div class="n">grouped into <b>${M.cases}</b> cases</div></div>
+    <div class="card kpi"><div class="l">Alerts that are real laundering</div><div class="v">${pct(M.precision_top)}</div><div class="n">rules: ${pct(M.rule_precision,2)}</div></div>
+    <div class="card kpi"><div class="l">PR-AUC (overall ranking quality)</div><div class="v">${M.pr_auc.toFixed(3)}</div><div class="n">random guessing ≈ 0.002</div></div>
+    <div class="card kpi"><div class="l">Reviewed in this browser</div><div class="v">${reviewed}</div><div class="n">of ${N} alerts · <a href="#audit">audit log</a></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Machine learning vs a traditional rule system</h3>
+      <div class="compare">
+        <div><b>Rules (7 scenarios)</b><div class="muted">${M.rule_alerts.toLocaleString()} alerts</div>
+          <div class="bar"><i style="width:${Math.max(1, M.rule_precision*100)}%;background:#9aa5b5"></i></div><div class="tag">${pct(M.rule_precision,2)} are real laundering</div></div>
+        <div><b>XGBoost + SHAP</b><div class="muted">${M.alerts.toLocaleString()} alerts</div>
+          <div class="bar"><i style="width:${M.precision_top*100}%;background:var(--red)"></i></div><div class="tag">${pct(M.precision_top)} are real laundering</div></div>
+      </div>
+      <p class="muted" style="margin:14px 0 0">About 1 in 270 rule alerts is laundering, against roughly 9 in 10 of the model's alerts. The model's top 0.1% catches ${pct(M.recall_top)} of all laundering in the test period.</p>
+    </div>
+    <div class="card"><h3>What the alerts are about</h3>
+      <table>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([b,n]) => `<tr><td>${behPill(b)}</td><td class="num">${n}</td><td style="width:45%"><div class="bar"><i style="width:${100*n/N}%;background:var(--accent)"></i></div></td></tr>`).join("")}</table>
+      <p class="muted" style="margin:10px 0 0">The label is the strongest behaviour behind each alert, worked out from its explanation.</p>
+    </div>
+  </div>
+  <div class="card"><h3>How to use this tool</h3>
+    <ol style="margin:0;padding-left:20px">
+      <li><a href="#queue">Alert queue</a>: alerts sorted by risk. Filter by behaviour or case, then click an alert.</li>
+      <li><b>Investigate</b>: the checks, the reasons, the money trail and a draft note in the NCA's structure.</li>
+      <li>Record your decision (escalate to the MLRO, close, or ask for more information) with a rationale. It goes into the <a href="#audit">audit log</a>.</li>
+    </ol></div>`;
+}
+
+// ---------- 2. queue ----------
+let Q = {beh:"All", cas:"", acc:"", status:"All", sort:"Rank", dir:1, page:0};
+function queue(){
+  $("#app").innerHTML = `
+  <h2>Alert queue</h2><p class="sub">Highest risk first. Click a row to open its investigation pack.</p>
+  <div class="card">
+    <div class="filters">
+      <div><label>Main behaviour</label><select id="fb"><option>All</option>${BEH.map(b=>`<option>${esc(b)}</option>`).join("")}</select></div>
+      <div><label>Case</label><input id="fc" placeholder="e.g. C004" size="9"></div>
+      <div><label>Account</label><input id="fa" placeholder="e.g. A307059" size="11"></div>
+      <div><label>Review status</label><select id="fs"><option>All</option><option>Not reviewed</option><option>Reviewed</option></select></div>
+      <div class="spacer"></div>
+      <label class="toggle"><input type="checkbox" id="ft"> Show ground truth (evaluation only)</label>
+    </div>
+    <div id="qcount" class="muted" style="margin-bottom:8px"></div>
+    <div class="tbl" id="qt"></div><div class="pager" id="qp"></div>
+  </div>`;
+  $("#fb").value = Q.beh; $("#fc").value = Q.cas; $("#fa").value = Q.acc; $("#fs").value = Q.status; $("#ft").checked = SHOW_TRUTH;
+  const upd = () => { Q.beh=$("#fb").value; Q.cas=$("#fc").value.trim().toUpperCase(); Q.acc=$("#fa").value.trim().toUpperCase(); Q.status=$("#fs").value; Q.page=0; drawQ(); };
+  ["#fb","#fs"].forEach(s => $(s).onchange = upd); ["#fc","#fa"].forEach(s => $(s).oninput = upd);
+  $("#ft").onchange = e => { SHOW_TRUTH = e.target.checked; store.set("aml_show_truth", SHOW_TRUTH); drawQ(); };
+  drawQ();
+}
+function drawQ(){
+  const dec = decided();
+  let q = AL.filter(a => (Q.beh === "All" || a["Main behaviour flagged"] === Q.beh) && (!Q.cas || a.Case === Q.cas)
+    && (Q.status === "All" || (Q.status === "Reviewed") === (a.Rank in dec)));
+  if (Q.acc) q = q.filter(a => { const p = D.packs[a.Rank].header.payment; return p.includes(Q.acc + " ") ; });
+  q = q.slice().sort((x,y) => (x[Q.sort] > y[Q.sort] ? 1 : x[Q.sort] < y[Q.sort] ? -1 : 0) * Q.dir);
+  const P = 50, pages = Math.max(1, Math.ceil(q.length / P)); Q.page = Math.min(Q.page, pages - 1);
+  const cols = [["Rank","#",1],["Risk score (0-100)","Risk",1],["Case","Case"],["Amount","Amount",1],["Currency","Currency"],["Timestamp","Time"],["Main behaviour flagged","Main behaviour"],["Reason 1","Top reason"]];
+  $("#qcount").innerHTML = `<b>${q.length}</b> of ${N} alerts shown`;
+  $("#qt").innerHTML = q.length ? `<table><thead><tr>${cols.map(([k,l,n]) => `<th class="sort${n?" num":""}" data-k="${k}">${l}${Q.sort===k?(Q.dir>0?" ▲":" ▼"):""}</th>`).join("")}<th>Status</th>${SHOW_TRUTH?"<th>Ground truth</th>":""}</tr></thead><tbody>${
+    q.slice(Q.page*P, Q.page*P+P).map(a => `<tr class="click" data-r="${a.Rank}"><td class="num">${a.Rank}</td><td class="num">${riskBar(a["Risk score (0-100)"])}</td><td>${a.Case} <span class="tag">(${a["Alerts in case"]})</span></td><td class="num">${fmt(a.Amount)}</td><td>${esc(a.Currency)}</td><td style="white-space:nowrap">${esc(String(a.Timestamp).slice(5,16))}</td><td>${behPill(a["Main behaviour flagged"])}</td><td>${esc(a["Reason 1"])}</td><td>${decPill(dec[a.Rank])}</td>${SHOW_TRUTH?`<td>${truthPill(a["Ground truth (evaluation only)"])}</td>`:""}</tr>`).join("")}</tbody></table>` : `<div class="empty">No alerts match these filters.</div>`;
+  $("#qp").innerHTML = pages > 1 ? `<button id="pp" ${Q.page?"":"disabled"}>‹ Previous</button> Page ${Q.page+1} of ${pages} <button id="pn" ${Q.page<pages-1?"":"disabled"}>Next ›</button>` : "";
+  if (pages > 1){ $("#pp").onclick = () => { Q.page--; drawQ(); }; $("#pn").onclick = () => { Q.page++; drawQ(); }; }
+  document.querySelectorAll("#qt th.sort").forEach(th => th.onclick = () => { const k = th.dataset.k; Q.dir = Q.sort === k ? -Q.dir : 1; Q.sort = k; drawQ(); });
+  document.querySelectorAll("#qt tr.click").forEach(tr => tr.onclick = () => location.hash = "alert/" + tr.dataset.r);
+}
+
+// ---------- 3. investigate ----------
+const NA = ["KYC profile and occupation","Source of funds / wealth","Customer risk rating","PEP, sanctions and adverse-media screening","Previous alerts and SARs","Countries of the parties"];
+function table(rows, empty="None found"){
+  if (!rows || !rows.length) return `<div class="empty" style="padding:14px">${empty}</div>`;
+  const cols = Object.keys(rows[0]);
+  return `<table><thead><tr>${cols.map(c => `<th${c==="Amount"?' class="num"':""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r => `<tr>${cols.map(c => `<td${c==="Amount"?' class="num"':""}>${c==="Amount"?fmt(r[c]):esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function investigate(arg){
+  const r = Math.min(Math.max(parseInt(arg) || 1, 1), N), pk = D.packs[r], h = pk.header, a = AL[r-1];
+  const last = LOG.filter(e => e.alert === r).slice(-1)[0];
+  const hue = h.risk >= 90 ? "var(--redbg)" : "var(--amberbg)";
+  $("#app").innerHTML = `
+  <div class="row" style="margin-bottom:12px">
+    <button id="prev" ${r>1?"":"disabled"}>‹ Previous alert</button>
+    <span class="muted">Go to alert</span><input id="goto" type="number" min="1" max="${N}" value="${r}" style="width:80px"><button id="go">Open</button>
+    <button id="next" ${r<N?"":"disabled"}>Next alert ›</button>
+    <div class="spacer"></div><a href="#queue">← Back to queue</a>
+  </div>
+  <div class="card"><div class="hdr">
+    <div class="score" style="background:${hue}"><div><b>${fmt(h.risk,1)}</b><span>risk score</span></div></div>
+    <div style="flex:1;min-width:280px">
+      <h2>Alert #${h.rank} ${behPill(h.behaviour)} ${decPill(last && last.decision)}</h2>
+      <div class="pay">${esc(h.payment)}</div>
+      <div class="muted">Case <a href="#queue" id="caselink"><b>${h.case}</b></a> · ${h.case_size} alert(s) in this case · ${esc(a.Context)}
+      ${SHOW_TRUTH ? ` · Ground truth: ${truthPill(h.truth)}` : ""}</div>
+    </div>
+    <label class="toggle"><input type="checkbox" id="tt" ${SHOW_TRUTH?"checked":""}> Show ground truth</label>
+  </div></div>
+
+  <div class="grid g32">
+    <div class="card"><h3>Investigation checks</h3><p class="muted" style="margin:-6px 0 10px">Based on UK guidance (FCA Financial Crime Guide, NCA SAR guidance, JMLSG). Each check compares this payment with the accounts' own normal behaviour.</p>
+      <table class="checks">${pk.checks.map(([k,v]) => `<tr><td>${esc(k)}</td><td>${md(v)}</td></tr>`).join("")}</table></div>
+    <div>
+      <div class="card"><h3>Why the model flagged it</h3><ol class="reasons">${pk.reasons.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+        <p class="muted" style="margin:8px 0 0;font-size:12.5px">From SHAP: the three features that pushed the score up the most. These look only at this payment's day, so <b>check them against the account history on the left</b>.</p></div>
+      <div class="na"><b>Not available in this synthetic dataset.</b> In a real firm these would come from its own systems:<ul>${NA.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card chart"><h3>SHAP explanation: how each feature moved the score</h3><div id="wf"></div>
+      <div class="legend"><span><i style="background:var(--red)"></i>pushes risk up</span><span><i style="background:var(--blue)"></i>pushes risk down</span><span>Scale: model log-odds</span></div></div>
+    <div class="card chart"><h3>Money trail</h3><div id="net"></div>
+      <div class="legend"><span><i style="background:#8a94a6"></i>funded sender (24h before)</span><span><i style="background:var(--red)"></i>sender</span><span><i style="background:#6b7a99"></i>other payers that day</span><span><i style="background:#e07b1f"></i>receiver</span><span><i style="background:#2a6fb8"></i>onward (24h)</span><span><i style="background:#7fb2e5"></i>second hop (48h)</span></div></div>
+  </div>
+
+  <div class="card"><div class="row"><h3 style="margin:0">Draft note in the NCA's structure</h3><div class="spacer"></div><button id="cp">Copy</button><button id="dl">Download .txt</button></div>
+    <p class="muted" style="margin:4px 0 8px">Who · what · where · when · why and how · destination of funds · next steps. You can edit it. It's a starting point, not a SAR.</p>
+    <textarea id="note" rows="16">${esc(pk.note)}</textarea></div>
+
+  <div class="card"><h3>Suspicious transactions (structured, as the NCA asks)</h3><div class="tbl">${table(pk.suspicious)}</div></div>
+
+  <details><summary>Payments into the sender in the 24h before (${pk.into_sender.length})</summary><div class="tbl">${table(pk.into_sender)}</div></details>
+  <details><summary>Other payments into the receiver that day (${pk.other_payers.length})</summary><div class="tbl">${table(pk.other_payers)}</div></details>
+  <details><summary>Onward payments from the receiver within 24h (${pk.onward.length})</summary><div class="tbl">${table(pk.onward)}</div></details>
+  <details><summary>Second hop: payments by those recipients within 48h (${pk.second_hop.length})</summary><div class="tbl">${table(pk.second_hop)}</div></details>
+
+  <div class="card" style="margin-top:16px"><h3>Analyst decision</h3>
+    <div class="grid g2" style="gap:12px">
+      <div><label>Analyst name</label><input id="who" style="width:100%" value="${esc(store.get("aml_analyst",""))}"></div>
+      <div><label>Decision</label><div class="radio">${["Escalate to MLRO","Close - no suspicion","More information needed"].map(d=>`<label><input type="radio" name="dec" value="${d}">${d}</label>`).join("")}</div></div>
+    </div>
+    <div style="margin-top:10px"><label>Rationale (required: why you made this decision)</label><textarea id="why" rows="3" style="font-family:inherit"></textarea></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="save">Record decision</button><span class="muted">Saved to the audit log with time, alert, case and model version.</span></div>
+    <div id="smsg"></div>
+  </div>`;
+  $("#prev").onclick = () => location.hash = "alert/" + (r-1);
+  $("#next").onclick = () => location.hash = "alert/" + (r+1);
+  $("#go").onclick = () => location.hash = "alert/" + $("#goto").value;
+  $("#goto").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+  $("#caselink").onclick = e => { e.preventDefault(); Q = {...Q, beh:"All", cas:h.case, acc:"", status:"All", page:0}; location.hash = "queue"; };
+  $("#tt").onchange = e => { SHOW_TRUTH = e.target.checked; store.set("aml_show_truth", SHOW_TRUTH); route(); };
+  $("#cp").onclick = () => { const t = $("#note"); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => $("#cp").textContent = "Copied ✓", () => { document.execCommand("copy"); $("#cp").textContent = "Copied ✓"; }); };
+  $("#dl").onclick = () => download(`alert_${r}_draft_note.txt`, $("#note").value, "text/plain");
+  $("#save").onclick = () => {
+    const who = $("#who").value.trim(), dec = (document.querySelector("input[name=dec]:checked") || {}).value, why = $("#why").value.trim();
+    if (!who || !dec || why.length < 10){ $("#smsg").innerHTML = `<div class="msg err">Please enter your name, choose a decision and give a rationale (at least 10 characters).</div>`; return; }
+    const d = new Date(), ts = d.toISOString().slice(0,16).replace("T"," ");
+    LOG.push({time:ts, analyst:who, alert:r, case:h.case, decision:dec, rationale:why, version:VERSION});
+    const ok = store.set("aml_audit_log", LOG); store.set("aml_analyst", who);
+    $("#smsg").innerHTML = `<div class="msg ok">Decision recorded for alert #${r}: <b>${esc(dec)}</b>. ${ok ? "" : "(This browser blocks storage, so the entry will be lost when you close the page. Export it from the audit log.)"} ${r<N?`<a href="#alert/${r+1}">Next alert ›</a>`:""}</div>`;
+  };
+  waterfall(r - 1); network(pk);
+}
+
+function feat(name, v){
+  const x = Number(v);
+  if (isNaN(x)) return v;
+  if (name === "Amount (log)") return "≈ " + fmt(Math.pow(10, x), 0);
+  if (["Round amount","Just below 10,000","Cross-bank","Self-transfer","Cross-currency","3-account cycle"].includes(name)) return x ? "yes" : "no";
+  if (name === "Hour of day") return String(x).padStart(2,"0") + ":00";
+  if (/pass-through|vs sender/.test(name)) return x.toFixed(2);
+  return Number.isInteger(x) ? x.toLocaleString() : fmt(x, x >= 100 ? 0 : 2);
+}
+function waterfall(i){
+  const S = D.shap, sv = S.sv[i], base = S.base[i], K = 9;
+  const idx = sv.map((v,j) => j).sort((a,b) => Math.abs(sv[b]) - Math.abs(sv[a]));
+  const top = idx.slice(0, K), rest = idx.slice(K).reduce((s,j) => s + sv[j], 0);
+  const items = top.map(j => ({label:`${S.names[j]} = ${feat(S.names[j], S.disp[i][j])}`, v:sv[j]}));
+  items.push({label:`${sv.length - K} other features`, v:rest});
+  // draw from base upward in order of the list (largest last, like SHAP's waterfall)
+  const ord = items.slice().reverse(); let cur = base; const seg = ord.map(it => { const s = {...it, a:cur, b:cur+it.v}; cur += it.v; return s; });
+  const fx = cur, lo = Math.min(base, ...seg.map(s=>Math.min(s.a,s.b))), hi = Math.max(base, ...seg.map(s=>Math.max(s.a,s.b)));
+  const W = 640, L = 250, R = 60, rowH = 26, top0 = 30, H = top0 + seg.length*rowH + 36;
+  const X = v => L + 48 + (v - lo) / (hi - lo || 1) * (W - L - R - 48);
+  let g = `<svg viewBox="0 0 ${W} ${H}" font-size="11.5" font-family="inherit">`;
+  g += `<line x1="${X(base)}" y1="${top0-8}" x2="${X(base)}" y2="${H-26}" stroke="#c5ccd8" stroke-dasharray="3 3"/>`;
+  g += `<line x1="${X(fx)}" y1="${top0-8}" x2="${X(fx)}" y2="${H-26}" stroke="#14213d" stroke-dasharray="3 3"/>`;
+  g += `<text x="${X(fx)}" y="${top0-14}" text-anchor="middle" font-weight="700" fill="#14213d">this alert f(x) = ${fx.toFixed(2)}</text>`;
+  seg.slice().reverse().forEach((s, k) => {
+    const y = top0 + k*rowH, up = s.v >= 0, x1 = X(Math.min(s.a,s.b)), w = Math.max(2, Math.abs(X(s.b) - X(s.a)));
+    const col = up ? "#c8372d" : "#2a6fb8";
+    g += `<text x="${L-8}" y="${y+16}" text-anchor="end" fill="#3d4a63">${esc(s.label)}</text>`;
+    g += `<rect x="${x1}" y="${y+4}" width="${w}" height="${rowH-8}" rx="3" fill="${col}" opacity=".9"><title>${esc(s.label)}: ${up?"+":""}${s.v.toFixed(3)}</title></rect>`;
+    const tx = up ? x1 + w + 4 : x1 - 4;
+    g += `<text x="${tx}" y="${y+16}" text-anchor="${up?"start":"end"}" fill="${col}" font-weight="600">${up?"+":""}${s.v.toFixed(2)}</text>`;
+  });
+  g += `<text x="${X(base)}" y="${H-10}" text-anchor="middle" fill="#6b7689">average alert E[f(x)] = ${base.toFixed(2)}</text></svg>`;
+  $("#wf").innerHTML = g;
+}
+
+function network(pk){
+  const col = {}, put = (n, c) => { if (!(n in col)) col[n] = c; };
+  put(pk.sender, 1); put(pk.receiver, 2);
+  const E = new Map(), add = (a, b, amt, cur, role) => { const k = a + ">" + b; const e = E.get(k) || {a, b, n:0, t:{}, role}; e.n++; e.t[cur] = (e.t[cur]||0) + amt; E.set(k, e); };
+  const h = pk.header, m = h.payment.match(/\|\s+([\d,\.]+) (.+?) by/);
+  add(pk.sender, pk.receiver, m ? parseFloat(m[1].replace(/,/g,"")) : 0, m ? m[2] : "", "main");
+  pk.into_sender.forEach(r => { put(r.From, 0); add(r.From, r.To, r.Amount, r.Currency, "in"); });
+  pk.other_payers.forEach(r => { put(r.From, 1.5); add(r.From, r.To, r.Amount, r.Currency, "peer"); });
+  pk.onward.forEach(r => { put(r.To, 3); add(r.From, r.To, r.Amount, r.Currency, "out"); });
+  pk.second_hop.forEach(r => { put(r.From, 3); put(r.To, 4); add(r.From, r.To, r.Amount, r.Currency, "hop2"); });
+  const colour = n => n === pk.sender ? "#c8372d" : n === pk.receiver ? "#e07b1f" : ({0:"#8a94a6",1.5:"#6b7a99",3:"#2a6fb8",4:"#7fb2e5"})[col[n]] || "#8a94a6";
+  // columns: 0 funders | 1 sender + 1.5 peers (share column 1) | 2 receiver | 3 onward | 4 second hop
+  const xcol = c => ({0:0,1:1,1.5:1,2:2,3:3,4:4})[c];
+  const byX = {}; Object.keys(col).forEach(n => (byX[xcol(col[n])] = byX[xcol(col[n])] || []).push(n));
+  if (byX[1]) byX[1].sort((a,b) => (b === pk.sender) - (a === pk.sender));
+  const used = Object.keys(byX).map(Number), maxN = Math.max(...Object.values(byX).map(v => v.length));
+  const W = 700, rowH = 30, H = Math.max(170, maxN*rowH + 50), xs = {0:70,1:205,2:345,3:480,4:615};
+  const pos = {}; Object.entries(byX).forEach(([x, ns]) => ns.forEach((n, k) => pos[n] = [xs[x], 28 + (H-28)/2 + (k - (ns.length-1)/2) * rowH]));
+  if (pos[pk.receiver]) pos[pk.receiver][1] = pos[pk.sender] ? pos[pk.sender][1] : 28 + (H-28)/2;
+  let g = `<svg viewBox="0 0 ${W} ${H}" font-size="10.5" font-family="inherit"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa5b5"/></marker><marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14213d"/></marker></defs>`;
+  const heads = ["Funded sender","Sender / other payers","Receiver","Onward 24h","Second hop 48h"];
+  [0,1,2,3,4].forEach(x => { if (used.includes(x)) g += `<text x="${xs[x]}" y="14" text-anchor="middle" fill="#6b7689" font-weight="600">${heads[x]}</text>`; });
+  const R = 11;
+  E.forEach(e => {
+    const [x1,y1] = pos[e.a] || [0,0], [x2,y2] = pos[e.b] || [0,0], main = e.role === "main";
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx/len, uy = dy/len;
+    const sx = x1 + ux*R, sy = y1 + uy*R, ex = x2 - ux*(R+2), ey = y2 - uy*(R+2), cx = (sx+ex)/2 - uy*14, cy = (sy+ey)/2 + ux*14;
+    const tip = `${e.a} → ${e.b}: ${e.n} payment(s), ` + Object.entries(e.t).map(([c,v]) => fmt(v) + " " + c).join(", ");
+    g += `<path d="M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}" fill="none" stroke="${main?"#14213d":"#b3bccb"}" stroke-width="${main?2.5:1.3}" marker-end="url(#${main?"arm":"ar"})"><title>${esc(tip)}</title></path>`;
+  });
+  Object.entries(pos).forEach(([n,[x,y]]) => {
+    g += `<g><circle cx="${x}" cy="${y}" r="${R}" fill="${colour(n)}"><title>${esc(n)}</title></circle><text x="${x + (xcol(col[n]) >= 2 ? R+4 : -(R+4))}" y="${y+4}" text-anchor="${xcol(col[n]) >= 2 ? "start" : "end"}" fill="#3d4a63" font-weight="${n===pk.sender||n===pk.receiver?700:400}">${esc(n)}</text></g>`;
+  });
+  g += `</svg>`;
+  $("#net").innerHTML = g + `<p class="muted" style="margin:6px 0 0;font-size:12px">Hover over an arrow to see the number of payments and total amounts. Shows up to 12 links per group.</p>`;
+}
+
+// ---------- 4. cases ----------
+function cases(){
+  $("#app").innerHTML = `<h2>Cases</h2><p class="sub">Alerts that share an account are grouped into one case, so connected activity is reviewed together instead of one payment at a time. ${M.cases} cases from ${N} alerts. Click a case to see its alerts.</p>
+  <div class="card"><div class="tbl"><table><thead><tr><th>Case</th><th class="num">Alerts</th><th class="num">Highest risk</th><th class="num">Top alert</th><th>Main behaviour</th><th>Reviewed</th></tr></thead><tbody>${
+    (() => { const dec = decided(); return CA.map(c => { const rv = AL.filter(a => a.Case === c.Case && a.Rank in dec).length;
+      return `<tr class="click" data-c="${c.Case}"><td><b>${c.Case}</b></td><td class="num">${c.Alerts}</td><td class="num">${fmt(c.Highest_risk,1)}</td><td class="num">#${c.Top_rank}</td><td>${behPill(c.Main_behaviour)}</td><td>${rv ? `${rv} / ${c.Alerts}` : `<span class="muted">0 / ${c.Alerts}</span>`}</td></tr>`; }).join(""); })()
+  }</tbody></table></div></div>`;
+  document.querySelectorAll("tr[data-c]").forEach(tr => tr.onclick = () => { Q = {...Q, beh:"All", cas:tr.dataset.c, acc:"", status:"All", page:0}; location.hash = "queue"; });
+}
+
+// ---------- 5. audit log ----------
+function csvCell(v){ v = String(v ?? ""); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; }
+function download(name, text, type){ const b = new Blob([text], {type}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function audit(){
+  const cols = [["time","Time (UTC)"],["analyst","Analyst"],["alert","Alert"],["case","Case"],["decision","Decision"],["rationale","Rationale"],["version","Model version"]];
+  $("#app").innerHTML = `<h2>Audit log</h2><p class="sub">Every decision is recorded with the analyst, the time, the rationale and the app version, so it can be reviewed later (FCA SYSC record-keeping). The log is kept in this browser; export it to keep a permanent copy.</p>
+  <div class="card"><div class="row" style="margin-bottom:12px"><b>${LOG.length}</b> <span class="muted">decision(s) recorded</span><div class="spacer"></div><button id="ex" ${LOG.length?"":"disabled"}>Export CSV</button><button id="clr" ${LOG.length?"":"disabled"}>Clear log</button></div>
+  <div class="tbl">${LOG.length ? `<table><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${LOG.slice().reverse().map(e => `<tr>${cols.map(([k]) => `<td>${k==="decision"?decPill(e[k]):k==="alert"?`<a href="#alert/${e[k]}">#${e[k]}</a>`:esc(e[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<div class="empty">No decisions yet. Open an alert and record one.</div>`}</div></div>`;
+  $("#ex").onclick = () => download("aml_audit_log.csv", [cols.map(c=>c[1]).join(",")].concat(LOG.map(e => cols.map(([k]) => csvCell(e[k])).join(","))).join("\n"), "text/csv");
+  let armed = false;
+  $("#clr").onclick = () => { if (!armed){ armed = true; $("#clr").textContent = "Click again to confirm"; return; } LOG = []; store.set("aml_audit_log", LOG); audit(); };
+}
+
+// ---------- 6. model card ----------
+function model(){
+  $("#app").innerHTML = `<h2>Model card</h2><p class="sub">What the model is, how well it works and where it should not be trusted.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Purpose</h3><p>A research prototype showing how explainable machine learning could help a compliance analyst decide which payments to review first. <b>Not for live use.</b></p>
+      <h3>Model</h3><p>XGBoost trained with SMOTE on 31 features in four layers (transaction, account behaviour, velocity, network). Explanations come from TreeSHAP.</p>
+      <h3>Data</h3><p>IBM Transactions for Anti-Money Laundering, HI-Small (Altman et al., 2023): 5,078,345 fully synthetic transactions with no personal data. Trained on days 1–6, tuned on days 7–8, tested on days 9–18.</p>
+      <h3>Intended users</h3><p>Compliance analysts and MLROs, as decision support. Every escalation and SAR decision is made by a person.</p></div>
+    <div class="card"><h3>Performance on the unseen test period</h3><table>
+      <tr><td>PR-AUC</td><td class="num"><b>${M.pr_auc.toFixed(3)}</b></td></tr>
+      <tr><td>Alerts (top 0.1% of payments)</td><td class="num">${M.alerts}</td></tr>
+      <tr><td>Alerts that are real laundering</td><td class="num">${pct(M.precision_top)}</td></tr>
+      <tr><td>Share of all laundering caught by these alerts</td><td class="num">${pct(M.recall_top)}</td></tr>
+      <tr><td>Rule system: alerts / real laundering</td><td class="num">${M.rule_alerts.toLocaleString()} / ${pct(M.rule_precision,2)}</td></tr></table>
+      <h3 style="margin-top:16px">Known limitations</h3><ul style="margin:0;padding-left:18px">
+      <li>Synthetic data: the laundering patterns were designed by a simulator, so results may not transfer to real data.</li>
+      <li>Relies heavily on payment method (all the top alerts are ACH) and partly on the hour of day.</li>
+      <li>Weak on laundering that doesn't follow a named scheme.</li>
+      <li>SHAP reasons look at one day; they can call an account "quiet" when its history shows it's regularly active (see alert #5).</li>
+      <li>Only 18 days of history; no KYC, sanctions, PEP or country information.</li>
+      <li>Each experiment was run once with one random seed.</li></ul>
+      <h3 style="margin-top:16px">Before any real use</h3><p style="margin:0">Validate on real, protected data; test with analysts; carry out a data protection impact assessment; monitor performance and drift continuously.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Precision–recall curves</h3><img class="fig" src="fig_pr_curves.png" alt="Precision-recall curves" onerror="this.parentNode.style.display='none'"></div>
+    <div class="card"><h3>Detection by laundering scheme</h3><img class="fig" src="fig_typology.png" alt="Detection by scheme" onerror="this.parentNode.style.display='none'"></div>
+  </div>`;
+}
+
+// ---------- 7. what's new ----------
+const CHANGES = [
+ ["1.2","5 December 2026","Wording fix after testing", [
+   "An account with only 1 or 2 earlier payments is now described as having \"little history\" instead of \"regularly active\" (found on alert #1 during testing; affected 18 alerts)."]],
+ ["1.1","5 December 2026","Custom web app", [
+   "Rebuilt as our own website (HTML and JavaScript) instead of a Gradio template. It opens instantly and needs no server.",
+   "Privacy by design: everything runs in the analyst's browser, and no payment data is sent anywhere.",
+   "New Overview page comparing the model with the rule system.",
+   "Interactive SHAP chart and money-trail map: hover for amounts.",
+   "Alert queue: sort any column, filter by behaviour, case, account or review status, and reviewed alerts are marked.",
+   "Previous/next navigation between alerts; clicking a case number opens all its alerts.",
+   "Draft note can be edited, copied or downloaded.",
+   "Audit log kept in the browser and exportable as CSV.",
+   "Ground truth hidden by default, as an analyst would not have it."]],
+ ["1.0","4 December 2026","Live app with investigation pack v2", [
+   "Investigation pack v2 based on UK guidance (FCA Financial Crime Guide, NCA SAR guidance, JMLSG).",
+   "Each payment compared with the sender's own usual payments (expected activity).",
+   "FCA red flag check: money paid out shortly after a similar amount came in.",
+   "Rule checks shown alongside the model (hybrid view), so very large payments are not missed.",
+   "Money trail extended to a second hop (where the money went next).",
+   "Draft note structured as the NCA asks: who, what, where, when, why and how, destination of funds, next steps.",
+   "Cases: alerts that share an account grouped together.",
+   "Analyst decisions and audit log; model card and this page."]],
+ ["0.3","4 December 2026","Investigation pack", [
+   "Added after review by an AML practitioner, who found the first explanations too generic.",
+   "Account history: new, dormant then active, or regularly active.",
+   "Amount compared with other payments in the same currency.",
+   "Money trail tables, network picture and a draft escalation note.",
+   "Wording fixes (\"only 1 payment that hour\"; \"mule-like\" only above 70% pass-through)."]],
+ ["0.2","4 December 2026","Explanations and review app", [
+   "Reasons say whether a value is unusually high or low.",
+   "Payment method, currency and time shown as context, not as reasons.",
+   "Main behaviour label for each alert; detection measured for each laundering scheme.",
+   "Excel alert file and a first interactive review app."]],
+ ["0.1","1 December 2026","Research prototype", [
+   "IBM AML HI-Small dataset (5,078,345 transactions) with a time-based split.",
+   "31 features in four layers: transaction, account behaviour, velocity, network.",
+   "Rule baseline (corrected), Logistic Regression, Random Forest, XGBoost; SMOTE compared with class weighting.",
+   "SHAP explanations."]]];
+function news(){
+  $("#app").innerHTML = `<h2>What's new</h2><p class="sub">How the tool has developed, version by version. Each version responded to testing or to feedback from an AML practitioner.</p>
+  <div class="card log">${CHANGES.map(([v,d,t,items],k) => `<h4>Version ${v} · ${t} ${k===0?'<span class="pill p-blue">current</span>':""}</h4><div class="muted" style="font-size:12.5px">${d}</div><ul>${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`).join("")}</div>`;
+}
+
+route();
+</script>
+</body>
+</html>

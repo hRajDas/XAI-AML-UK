@@ -1,0 +1,7 @@
+# Raw dataset is not stored here (download from Kaggle)
+*.csv.zip
+HI-Small_Trans.csv
+HI-Small_Patterns.txt
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
