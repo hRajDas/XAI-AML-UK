@@ -1,0 +1,4 @@
+Data,PR-AUC
+Training (days 1-6),0.6992
+Validation (days 7-8),0.5724
+Test (days 9-18),0.6782

@@ -30,6 +30,25 @@ Money-laundering detection in UK firms still relies heavily on fixed rules, whic
 - The top 0.1% of payments catches **48.3%** of all laundering in the test period
 - 863 alerts grouped into **289 cases**
 
+## How the model was trained and chosen
+
+Every choice was checked on the **validation period** (days 7-8); the test period was used once, at the end.
+
+| Validation PR-AUC | |
+|---|---|
+| XGBoost, no imbalance handling | 0.574 |
+| **XGBoost + SMOTE (final model)** | **0.572** |
+| Random Forest (class weighting) | 0.544 |
+| Random Forest + SMOTE | 0.528 |
+| Logistic Regression | 0.197 |
+
+- **Tuning:** tree depth (5, 7, 9) x learning rate (0.05, 0.1). The best setting beat the final model by 0.003, within run-to-run noise, so the final model was kept.
+- **Three random seeds:** SMOTE's gain was within the noise (+0.003), but it made results ten times more stable (±0.001 vs ±0.010).
+- **Over-fitting check:** PR-AUC 0.699 train, 0.572 validation, 0.678 test.
+- **False alarms:** almost all were small, isolated payments from accounts returning after a quiet spell.
+
+Full results are in `results/`.
+
 ## Repository structure
 
 | Folder | Contents |
@@ -38,6 +57,7 @@ Money-laundering detection in UK firms still relies heavily on fixed rules, whic
 | `web/` | The web application (static HTML and JavaScript, no server). Open `web/index.html` in a browser to run it offline |
 | `prototype_gradio/` | The first review app (Gradio), kept as a prototype and backup |
 | `tools/` | `make_data.py`: converts the notebook's exported files into `web/data.js` |
+| `results/` | Model selection results, over-fitting check, confusion matrices and charts |
 | `docs/` | Model card, version history and screenshots |
 
 ## How to run

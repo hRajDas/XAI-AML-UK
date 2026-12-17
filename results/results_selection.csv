@@ -1,0 +1,20 @@
+Stage,Configuration,Validation PR-AUC,Trees used,Time (s)
+1 Model family,Logistic Regression (class weighting),0.1971,-,-
+1 Model family,"Random Forest (class weighting), min leaf 5",0.5439,150,54
+1 Model family,Random Forest + SMOTE,0.5283,150,76
+1 Model family,XGBoost (no imbalance handling),0.5739,162,53
+1 Model family,XGBoost (class weighting),0.5232,124,43
+1 Model family,"XGBoost + SMOTE, depth 7, rate 0.1 (final model)",0.5724,395,109
+2 Tuning,"XGBoost + SMOTE, depth 5, rate 0.05",0.4380,82,28
+2 Tuning,"XGBoost + SMOTE, depth 5, rate 0.1",0.5396,400,93
+2 Tuning,"XGBoost + SMOTE, depth 7, rate 0.05",0.5487,400,107
+2 Tuning,"XGBoost + SMOTE, depth 9, rate 0.05",0.5747,400,124
+2 Tuning,"XGBoost + SMOTE, depth 9, rate 0.1",0.5755,288,97
+2 Tuning,"Random Forest (class weighting), min leaf 1",0.5342,150,54
+2 Tuning,"Random Forest (class weighting), min leaf 20",0.5023,150,55
+3 Seeds,"XGBoost + SMOTE, depth 9, rate 0.1, seed 1",0.5740,349,116
+3 Seeds,"XGBoost + SMOTE, depth 9, rate 0.1, seed 2",0.5755,278,91
+3 Seeds,"XGBoost + SMOTE, depth 9, rate 0.1, seed 3",0.5770,314,105
+3 Seeds,"XGBoost, no imbalance handling, depth 9, rate 0.1, seed 1",0.5631,126,49
+3 Seeds,"XGBoost, no imbalance handling, depth 9, rate 0.1, seed 2",0.5871,66,30
+3 Seeds,"XGBoost, no imbalance handling, depth 9, rate 0.1, seed 3",0.5684,86,37
