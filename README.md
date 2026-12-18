@@ -73,7 +73,3 @@ IBM Transactions for Anti-Money Laundering (Altman et al., 2023), HI-Small: 5,07
 ## Limitations
 
 Synthetic data only; no KYC, sanctions, PEP or country information; 18 days of history; the model relies heavily on payment method; SHAP reasons look at one day and can call an active account "quiet". See `docs/MODEL_CARD.md`.
-
-## Academic integrity
-
-Generative AI (Claude, Anthropic) was used as a coding and writing assistant during this project, as declared in the project report in line with UWL policy.
